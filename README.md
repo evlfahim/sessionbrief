@@ -1,8 +1,32 @@
 # SessionBrief
 
-Local-first one-page recap that turns an AI session's prompts, tool calls, files touched and token cost into a portable, shareable summary with a clear next action. No account, no network required.
+**A local-first one-page recap that turns an AI session's prompts, tool calls, files touched and token cost into a portable, shareable summary with a clear next action — no account, no network required.**
 
-## Install / build
+![SessionBrief desktop](docs/screenshots/desktop.png)
+![SessionBrief mobile](docs/screenshots/mobile.png)
+
+## Why it's better
+
+| | Chat logs | pi-recap | WWDC-Recap-style static markdown | **SessionBrief** |
+|---|---|---|---|---|
+| Portable (exportable) | ❌ scrolls away | ❌ terminal-only | ✅ static file | ✅ HTML / Markdown / JSON |
+| Live session data | ❌ | ✅ | ❌ | ✅ |
+| Files touched | ❌ | ❌ | ❌ | ✅ |
+| Token / cost totals | ❌ | ❌ | ❌ | ✅ |
+| Clear next action | ❌ | ❌ | ❌ | ✅ |
+| Local-first, no account | ❌ | ✅ | ✅ | ✅ |
+
+## Features
+
+- Auto-derived session goal from the first turn (heuristic, with an optional cheap-model refinement)
+- One-page recap: goal, last turns, files touched, tool calls, token/cost totals, next action
+- Portable export: single self-contained HTML page, Markdown, or JSON
+- Local-first: all data in a local JSON store — no network, no account
+- Cheap summarization: heuristic-first, optional fast model, near-zero cost
+- Keyboard-navigable web UI and CLI, theme-agnostic high-contrast styling
+- Plugin-ready core: pure logic module separate from the UI
+
+## Install and run
 
 ```sh
 npm install
@@ -13,22 +37,12 @@ npm run typecheck  # tsc --noEmit
 
 The CLI is exposed as `sessionbrief` (via the `bin` entry). After `npm run build` you can run it with `node dist/cli.js ...` or link it with `npm link`.
 
-## Data model
-
-Events are normalized into a `Session`:
-
-```json
-{
-  "id": "my-session",
-  "events": [
-    { "type": "prompt", "text": "Fix the login bug" },
-    { "type": "tool_call", "tool": "edit", "path": "src/auth.ts" },
-    { "type": "cost", "tokens": 1234, "costUsd": 0.01 }
-  ]
-}
+```sh
+sessionbrief add sample.json --id demo   # ingest an events file
+sessionbrief recap demo                   # print the one-page recap
+sessionbrief export demo html recap.html  # portable export
+sessionbrief serve                        # local web UI on http://127.0.0.1:4173/
 ```
-
-`sessionbrief add <file>` ingests an events file (JSON session or JSON/JSONL event list) into the local store.
 
 ## CLI
 
@@ -44,14 +58,6 @@ Options:
 
 - `--model=<cmd>` — cheap-model command. Receives `{session, recap}` on stdin and must print `{goal?, nextAction?}` on stdout. Any failure falls back to the heuristic recap. Also settable via `SESSIONBRIEF_MODEL_CMD`.
 - Store path via `SESSIONBRIEF_STORE` (default `~/.sessionbrief/store.json`).
-
-Example:
-
-```sh
-sessionbrief add sample.json --id demo
-sessionbrief recap demo
-sessionbrief export demo html recap.html
-```
 
 ## Web UI
 
@@ -75,7 +81,7 @@ JSON API:
 
 The heuristic recap (goal from the first prompt, files touched, tool calls, token/cost totals, next action) is always computed. Optionally pass `--model=<cmd>` (or set `SESSIONBRIEF_MODEL_CMD`) to refine `goal` and `nextAction` with a fast local model. The command receives `{session, recap}` on stdin and must print `{goal?, nextAction?}` on stdout; on timeout, error or invalid JSON the heuristic recap is used unchanged.
 
-## Plugin / browser-extension wrapping
+## Becoming a plugin
 
 The core is a framework-free TypeScript module (`src/index.ts`, exported from the package root). No UI, no Node-only dependencies beyond the standard library.
 

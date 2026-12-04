@@ -1,11 +1,12 @@
 #!/usr/bin/env node
-import { readFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { ingestSession } from './ingest.js';
 import { generateRecap } from './recap.js';
 import { Store, StoreError } from './store.js';
 import { startServer } from './server.js';
+import { exportRecap, type ExportFormat } from './export.js';
 import type { Session, Recap } from './types.js';
 
 export interface CliResult {
@@ -64,6 +65,7 @@ Usage:
   sessionbrief recap <session>   Print the one-page recap (session id or events file)
   sessionbrief add <file> [--id <id>]   Ingest an events file into the local store
   sessionbrief list              List stored sessions
+  sessionbrief export <session> <html|markdown|json> [file]   Export a one-page recap
   sessionbrief serve [--port N]  Start the local web UI (default port 4173)
   sessionbrief help              Show this help
 
@@ -97,6 +99,28 @@ export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.en
       const recap = generateRecap(session);
       store.saveRecap(session.id, recap);
       stdout(formatRecap(session, recap));
+      return { code: 0, stdout: out.join('\n'), stderr: err.join('\n') };
+    }
+
+    if (cmd === 'export') {
+      const arg = args.shift();
+      const format = args.shift() as ExportFormat | undefined;
+      if (!arg || !format || !['html','markdown','json'].includes(format)) {
+        stderr('error: export requires <session> and a format (html|markdown|json)');
+        return { code: 2, stdout: out.join('\n'), stderr: err.join('\n') };
+      }
+      const outFile = args.find((a) => !a.startsWith('--'));
+      const session = resolveSession(arg, store);
+      const recap = generateRecap(session);
+      store.saveRecap(session.id, recap);
+      const text = exportRecap(session, recap, format);
+      const target = outFile && outFile !== format ? outFile : undefined;
+      if (target) {
+        writeFileSync(target, text);
+        stdout(`exported ${format} to ${target}`);
+      } else {
+        stdout(text);
+      }
       return { code: 0, stdout: out.join('\n'), stderr: err.join('\n') };
     }
 

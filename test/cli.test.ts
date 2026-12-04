@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { runCli, formatRecap } from '../src/cli.js';
@@ -81,5 +81,41 @@ describe('runCli', () => {
     const r = await runCli(['help'], { SESSIONBRIEF_STORE: storePath });
     expect(r.code).toBe(0);
     expect(r.stdout).toContain('Usage');
+  });
+});
+
+describe('export command', () => {
+  it('exports markdown to stdout', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sb-export-'));
+    const storePath = join(dir, 'store.json');
+    const file = join(dir, 'events.json');
+    writeFileSync(file, JSON.stringify([{ type: 'prompt', text: 'Do a thing' }]));
+    const env = { SESSIONBRIEF_STORE: storePath } as NodeJS.ProcessEnv;
+    await runCli(['add', file, '--id', 'exp1'], env);
+    const res = await runCli(['export', 'exp1', 'markdown'], env);
+    expect(res.code).toBe(0);
+    expect(res.stdout).toContain('# SessionBrief');
+    expect(res.stdout).toContain('Do a thing');
+  });
+
+  it('exports json to a file', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sb-export-'));
+    const storePath = join(dir, 'store.json');
+    const file = join(dir, 'events.json');
+    writeFileSync(file, JSON.stringify([{ type: 'prompt', text: 'Do a thing' }]));
+    const env = { SESSIONBRIEF_STORE: storePath } as NodeJS.ProcessEnv;
+    await runCli(['add', file, '--id', 'exp2'], env);
+    const outFile = join(dir, 'out.json');
+    const res = await runCli(['export', 'exp2', 'json', outFile], env);
+    expect(res.code).toBe(0);
+    const parsed = JSON.parse(readFileSync(outFile, 'utf8'));
+    expect(parsed.session.id).toBe('exp2');
+  });
+
+  it('rejects invalid format', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sb-export-'));
+    const env = { SESSIONBRIEF_STORE: join(dir, 's.json') } as NodeJS.ProcessEnv;
+    const res = await runCli(['export', 'x', 'xml'], env);
+    expect(res.code).toBe(2);
   });
 });

@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { ingestSession } from './ingest.js';
 import { generateRecap } from './recap.js';
 import { Store, StoreError } from './store.js';
+import { startServer } from './server.js';
 import type { Session, Recap } from './types.js';
 
 export interface CliResult {
@@ -63,13 +64,14 @@ Usage:
   sessionbrief recap <session>   Print the one-page recap (session id or events file)
   sessionbrief add <file> [--id <id>]   Ingest an events file into the local store
   sessionbrief list              List stored sessions
+  sessionbrief serve [--port N]  Start the local web UI (default port 4173)
   sessionbrief help              Show this help
 
 Environment:
   SESSIONBRIEF_STORE   Path to the JSON store (default ~/.sessionbrief/store.json)
 `;
 
-export function runCli(argv: string[], env: NodeJS.ProcessEnv = process.env): CliResult {
+export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.env): Promise<CliResult> {
   const out: string[] = [];
   const err: string[] = [];
   const stdout = (s: string) => out.push(s);
@@ -120,6 +122,26 @@ export function runCli(argv: string[], env: NodeJS.ProcessEnv = process.env): Cl
       return { code: 0, stdout: out.join('\n'), stderr: err.join('\n') };
     }
 
+    if (cmd === 'serve') {
+      let port = 4173;
+      for (let i = 0; i < args.length; i++) {
+        if (args[i] === '--port' && args[i + 1]) { port = Number(args[i + 1]); i++; }
+      }
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        stderr('error: invalid --port');
+        return { code: 2, stdout: out.join('\n'), stderr: err.join('\n') };
+      }
+      const app = await startServer({ storePath: store.filePath, port, host: '127.0.0.1' });
+      stdout(`SessionBrief UI running at http://127.0.0.1:${app.port}/`);
+      // keep process alive; close on SIGINT/SIGTERM
+      await new Promise<void>((resolve) => {
+        const shutdown = () => { app.close().then(() => resolve(), () => resolve()); };
+        process.once('SIGINT', shutdown);
+        process.once('SIGTERM', shutdown);
+      });
+      return { code: 0, stdout: out.join('\n'), stderr: err.join('\n') };
+    }
+
     if (cmd === 'list') {
       const sessions = store.listSessions();
       if (sessions.length === 0) {
@@ -141,8 +163,9 @@ export function runCli(argv: string[], env: NodeJS.ProcessEnv = process.env): Cl
 
 /* istanbul ignore next */
 if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
-  const result = runCli(process.argv.slice(2));
-  if (result.stdout) process.stdout.write(result.stdout + '\n');
-  if (result.stderr) process.stderr.write(result.stderr + '\n');
-  process.exit(result.code);
+  runCli(process.argv.slice(2)).then((result) => {
+    if (result.stdout) process.stdout.write(result.stdout + '\n');
+    if (result.stderr) process.stderr.write(result.stderr + '\n');
+    process.exit(result.code);
+  });
 }

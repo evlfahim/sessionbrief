@@ -38,47 +38,47 @@ describe('formatRecap', () => {
 });
 
 describe('runCli', () => {
-  it('recap prints recap for an events file', () => {
+  it('recap prints recap for an events file', async () => {
     const file = join(dir, 'events.json');
     writeFileSync(file, JSON.stringify(sampleEvents));
-    const r = runCli(['recap', file], { SESSIONBRIEF_STORE: storePath });
+    const r = await runCli(['recap', file], { SESSIONBRIEF_STORE: storePath });
     expect(r.code).toBe(0);
     expect(r.stdout).toContain('Fix the login bug');
     expect(r.stdout).toContain('src/auth.ts');
   });
 
-  it('add then recap by id round-trips through the store', () => {
+  it('add then recap by id round-trips through the store', async () => {
     const file = join(dir, 'events.json');
     writeFileSync(file, JSON.stringify(sampleEvents));
-    const add = runCli(['add', file, '--id', 'sess-1'], { SESSIONBRIEF_STORE: storePath });
+    const add = await runCli(['add', file, '--id', 'sess-1'], { SESSIONBRIEF_STORE: storePath });
     expect(add.code).toBe(0);
-    const r = runCli(['recap', 'sess-1'], { SESSIONBRIEF_STORE: storePath });
+    const r = await runCli(['recap', 'sess-1'], { SESSIONBRIEF_STORE: storePath });
     expect(r.code).toBe(0);
     expect(r.stdout).toContain('sess-1');
   });
 
-  it('list shows stored sessions', () => {
+  it('list shows stored sessions', async () => {
     const file = join(dir, 'events.json');
     writeFileSync(file, JSON.stringify(sampleEvents));
-    runCli(['add', file, '--id', 'sess-2'], { SESSIONBRIEF_STORE: storePath });
-    const r = runCli(['list'], { SESSIONBRIEF_STORE: storePath });
+    await runCli(['add', file, '--id', 'sess-2'], { SESSIONBRIEF_STORE: storePath });
+    const r = await runCli(['list'], { SESSIONBRIEF_STORE: storePath });
     expect(r.code).toBe(0);
     expect(r.stdout).toContain('sess-2');
   });
 
-  it('recap with missing arg returns code 2', () => {
-    const r = runCli(['recap'], { SESSIONBRIEF_STORE: storePath });
+  it('recap with missing arg returns code 2', async () => {
+    const r = await runCli(['recap'], { SESSIONBRIEF_STORE: storePath });
     expect(r.code).toBe(2);
   });
 
-  it('recap with unknown session returns code 1', () => {
-    const r = runCli(['recap', 'nope'], { SESSIONBRIEF_STORE: storePath });
+  it('recap with unknown session returns code 1', async () => {
+    const r = await runCli(['recap', 'nope'], { SESSIONBRIEF_STORE: storePath });
     expect(r.code).toBe(1);
     expect(r.stderr).toContain('nope');
   });
 
-  it('help prints usage', () => {
-    const r = runCli(['help'], { SESSIONBRIEF_STORE: storePath });
+  it('help prints usage', async () => {
+    const r = await runCli(['help'], { SESSIONBRIEF_STORE: storePath });
     expect(r.code).toBe(0);
     expect(r.stdout).toContain('Usage');
   });

@@ -27,7 +27,7 @@ Core logic (session ingestion, recap generation, export) lives in a framework-fr
 ## Steps
 - [x] 1. Scaffold npm project (TypeScript, vitest) and add a failing test for recap generation
 - [x] 2. Implement session ingestion: parse prompt/tool/file/cost events into a normalized session model
-- [ ] 3. Implement heuristic recap generator (goal, turns, files, cost, next action) with tests
+- [x] 3. Implement heuristic recap generator (goal, turns, files, cost, next action) with tests
 - [ ] 4. Add local store (JSON file) for sessions and recaps with tests
 - [ ] 5. Build CLI: `sessionbrief recap <session>` prints the one-page recap
 - [ ] 6. Build local web UI (single-page recap view) served by a tiny Node server

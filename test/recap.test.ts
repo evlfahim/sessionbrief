@@ -31,3 +31,29 @@ describe('generateRecap', () => {
     expect(recap.nextAction.length).toBeGreaterThan(0);
   });
 });
+
+describe('generateRecap edge cases', () => {
+  it('handles an empty session', () => {
+    const recap = generateRecap({ id: 'e', events: [] });
+    expect(recap.goal).toBe('No goal recorded');
+    expect(recap.filesTouched).toEqual([]);
+    expect(recap.toolCalls).toBe(0);
+    expect(recap.totalTokens).toBe(0);
+    expect(recap.totalCostUsd).toBe(0);
+    expect(recap.nextAction.length).toBeGreaterThan(0);
+  });
+
+  it('truncates very long goals', () => {
+    const long = 'x'.repeat(300);
+    const recap = generateRecap({ id: 'l', events: [{ type: 'prompt', text: long }] });
+    expect(recap.goal.length).toBeLessThanOrEqual(140);
+  });
+
+  it('falls back to last prompt when no files touched', () => {
+    const recap = generateRecap({
+      id: 'p',
+      events: [{ type: 'prompt', text: 'Do the thing' }],
+    });
+    expect(recap.nextAction).toContain('Do the thing');
+  });
+});

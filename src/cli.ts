@@ -43,13 +43,17 @@ export function formatRecap(session: Session, recap: Recap): string {
 function loadSessionFromFile(path: string): Session {
   const raw = readFileSync(path, 'utf8');
   const trimmed = raw.trim();
-  if (trimmed.startsWith('{')) {
+  if (!trimmed) throw new Error(`events file is empty: ${path}`);
+  // Whole-file JSON (session object or event array)
+  try {
     const obj = JSON.parse(trimmed);
-    if (obj && typeof obj === 'object' && Array.isArray(obj.events)) {
+    if (Array.isArray(obj) || (obj && typeof obj === 'object' && Array.isArray(obj.events))) {
       return ingestSession(obj);
     }
-    return ingestSession(obj);
+  } catch {
+    // not whole-file JSON — fall through to JSONL
   }
+  // JSONL: one JSON event per non-empty line
   return ingestSession(trimmed);
 }
 

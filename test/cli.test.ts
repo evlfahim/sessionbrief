@@ -139,3 +139,25 @@ describe('model summarization', () => {
     expect(r.stdout).toContain('Fix the login bug');
   });
 });
+
+describe('JSONL input', () => {
+  it('recap <file> parses JSONL', async () => {
+    const file = join(dir, 'events.jsonl');
+    writeFileSync(file, sampleEvents.map((e) => JSON.stringify(e)).join('\n') + '\n');
+    const r = await runCli(['recap', file], { SESSIONBRIEF_STORE: storePath });
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain('Fix the login bug');
+    expect(r.stdout).toContain('src/auth.ts');
+  });
+
+  it('add <file> parses JSONL', async () => {
+    const file = join(dir, 'events.jsonl');
+    writeFileSync(file, sampleEvents.map((e) => JSON.stringify(e)).join('\n') + '\n');
+    const r = await runCli(['add', file, '--id', 'jsonl-1'], { SESSIONBRIEF_STORE: storePath });
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain('3 events');
+    const recap = await runCli(['recap', 'jsonl-1'], { SESSIONBRIEF_STORE: storePath });
+    expect(recap.code).toBe(0);
+    expect(recap.stdout).toContain('Fix the login bug');
+  });
+});

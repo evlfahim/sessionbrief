@@ -32,6 +32,6 @@ Core logic (session ingestion, recap generation, export) lives in a framework-fr
 - [x] 5. Build CLI: `sessionbrief recap <session>` prints the one-page recap
 - [x] 6. Build local web UI (single-page recap view) served by a tiny Node server
 - [x] 7. Add export: HTML, Markdown and JSON one-page output with tests
-- [ ] 8. Add optional cheap-model summarization hook with heuristic fallback
+- [x] 8. Add optional cheap-model summarization hook with heuristic fallback
 - [ ] 9. Add keyboard navigation and theme-agnostic styling to the web UI
 - [ ] 10. Write README: how to run CLI/web UI and how to wrap the core as a plugin or browser extension

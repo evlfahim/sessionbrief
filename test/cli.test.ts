@@ -119,3 +119,23 @@ describe('export command', () => {
     expect(res.code).toBe(2);
   });
 });
+
+describe('model summarization', () => {
+  it('recap uses --model=<cmd> and marks model source', async () => {
+    const file = join(dir, 'events.json');
+    writeFileSync(file, JSON.stringify(sampleEvents));
+    const cmd = 'node -e "let d=\'\';process.stdin.on(\'data\',c=>d+=c).on(\'end\',()=>console.log(JSON.stringify({goal:\'Model goal\',nextAction:\'Model action\'})))"';
+    const r = await runCli(['recap', file, `--model=${cmd}`], { SESSIONBRIEF_STORE: storePath });
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain('Model goal');
+    expect(r.stdout).toContain('Model action');
+  });
+
+  it('recap falls back to heuristic without model', async () => {
+    const file = join(dir, 'events.json');
+    writeFileSync(file, JSON.stringify(sampleEvents));
+    const r = await runCli(['recap', file], { SESSIONBRIEF_STORE: storePath });
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain('Fix the login bug');
+  });
+});

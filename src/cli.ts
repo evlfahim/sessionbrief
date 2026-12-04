@@ -4,6 +4,7 @@ import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { ingestSession } from './ingest.js';
 import { generateRecap } from './recap.js';
+import { summarizeSession, createCliSummarizer, type Summarizer } from './summarize.js';
 import { Store, StoreError } from './store.js';
 import { startServer } from './server.js';
 import { exportRecap, type ExportFormat } from './export.js';
@@ -52,6 +53,12 @@ function loadSessionFromFile(path: string): Session {
   return ingestSession(trimmed);
 }
 
+function modelSummarizer(env: NodeJS.ProcessEnv, flag?: string): Summarizer | undefined {
+  const cmd = flag || env.SESSIONBRIEF_MODEL_CMD;
+  if (!cmd) return undefined;
+  return createCliSummarizer(cmd);
+}
+
 function resolveSession(arg: string, store: Store): Session {
   if (existsSync(arg)) return loadSessionFromFile(arg);
   const fromStore = store.getSession(arg);
@@ -67,10 +74,15 @@ Usage:
   sessionbrief list              List stored sessions
   sessionbrief export <session> <html|markdown|json> [file]   Export a one-page recap
   sessionbrief serve [--port N]  Start the local web UI (default port 4173)
+
+Options:
+  --model=<cmd>   Cheap-model command (stdin: JSON {session, recap}; stdout: JSON {goal?, nextAction?})
+
   sessionbrief help              Show this help
 
 Environment:
-  SESSIONBRIEF_STORE   Path to the JSON store (default ~/.sessionbrief/store.json)
+  SESSIONBRIEF_STORE       Path to the JSON store (default ~/.sessionbrief/store.json)
+  SESSIONBRIEF_MODEL_CMD   Cheap-model command (same as --model=<cmd>)
 `;
 
 export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.env): Promise<CliResult> {
@@ -96,9 +108,11 @@ export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.en
         return { code: 2, stdout: out.join('\n'), stderr: err.join('\n') };
       }
       const session = resolveSession(arg, store);
-      const recap = generateRecap(session);
+      const modelFlag = args.find((a) => a.startsWith('--model='))?.slice('--model='.length);
+      const { recap, source } = await summarizeSession(session, modelSummarizer(env, modelFlag));
       store.saveRecap(session.id, recap);
       stdout(formatRecap(session, recap));
+      if (source === 'model') stdout('(goal/next action refined by model)');
       return { code: 0, stdout: out.join('\n'), stderr: err.join('\n') };
     }
 
@@ -111,7 +125,8 @@ export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.en
       }
       const outFile = args.find((a) => !a.startsWith('--'));
       const session = resolveSession(arg, store);
-      const recap = generateRecap(session);
+      const modelFlag = args.find((a) => a.startsWith('--model='))?.slice('--model='.length);
+      const { recap } = await summarizeSession(session, modelSummarizer(env, modelFlag));
       store.saveRecap(session.id, recap);
       const text = exportRecap(session, recap, format);
       const target = outFile && outFile !== format ? outFile : undefined;

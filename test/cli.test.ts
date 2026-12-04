@@ -162,6 +162,17 @@ describe('JSONL input', () => {
     expect(r.stdout).toContain('src/auth.ts');
   });
 
+  it('recap <file> and add <file> skip blank lines in JSONL', async () => {
+    const file = join(dir, 'events-blank.jsonl');
+    writeFileSync(file, '\n' + sampleEvents.map((e) => JSON.stringify(e)).join('\n\n') + '\n\n');
+    const r = await runCli(['recap', file], { SESSIONBRIEF_STORE: storePath });
+    expect(r.code).toBe(0);
+    expect(r.stdout).toContain('Fix the login bug');
+    const a = await runCli(['add', file, '--id', 'jsonl-blank'], { SESSIONBRIEF_STORE: storePath });
+    expect(a.code).toBe(0);
+    expect(a.stdout).toContain('3 events');
+  });
+
   it('add <file> parses JSONL', async () => {
     const file = join(dir, 'events.jsonl');
     writeFileSync(file, sampleEvents.map((e) => JSON.stringify(e)).join('\n') + '\n');

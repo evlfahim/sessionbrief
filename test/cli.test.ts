@@ -173,3 +173,15 @@ describe('JSONL input', () => {
     expect(recap.stdout).toContain('Fix the login bug');
   });
 });
+
+describe('serve', () => {
+  it('reports a friendly EADDRINUSE hint and exits 1', async () => {
+    const { startServer } = await import('../src/server.js');
+    const app = await startServer({ storePath, port: 0, host: '127.0.0.1' });
+    const r = await runCli(['serve', '--port', String(app.port)], { SESSIONBRIEF_STORE: storePath });
+    await app.close();
+    expect(r.code).toBe(1);
+    expect(r.stderr).toContain('already in use');
+    expect(r.stderr).toContain(String(app.port));
+  });
+});

@@ -178,8 +178,21 @@ export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.en
         stderr('error: invalid --port');
         return { code: 2, stdout: out.join('\n'), stderr: err.join('\n') };
       }
-      const app = await startServer({ storePath: store.filePath, port, host: '127.0.0.1' });
-      stdout(`SessionBrief UI running at http://127.0.0.1:${app.port}/`);
+      let app: { port: number; host: string; close: () => Promise<void> };
+      try {
+        app = await startServer({ storePath: store.filePath, port, host: '127.0.0.1' });
+      } catch (e) {
+        const code = (e as NodeJS.ErrnoException)?.code;
+        if (code === 'EADDRINUSE') {
+          stderr(`error: port ${port} is already in use — is another SessionBrief server running? Try --port <other> or stop the process using port ${port}.`);
+        } else {
+          stderr(`error: could not start server: ${e instanceof Error ? e.message : String(e)}`);
+        }
+        return { code: 1, stdout: out.join('\n'), stderr: err.join('\n') };
+      }
+      // print the startup line only after the server is listening
+      // print the startup line only after the server is listening
+      process.stdout.write(`SessionBrief UI running at http://127.0.0.1:${app.port}/\n`);
       // keep process alive; close on SIGINT/SIGTERM
       await new Promise<void>((resolve) => {
         const shutdown = () => { app.close().then(() => resolve(), () => resolve()); };

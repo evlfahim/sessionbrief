@@ -37,5 +37,5 @@ Core logic (session ingestion, recap generation, export) lives in a framework-fr
 - [x] 10. Write README: how to run CLI/web UI and how to wrap the core as a plugin or browser extension
 - [x] 11. Parse JSONL files line-by-line in loadSessionFromFile (detect multi-line JSONL and JSON.parse each non-empty line)
 - [x] 12. Document or fix the export out-file/format ambiguity (e.g. require a distinct out-file argument or validate it)
-- [ ] 13. Print the startup line only after the server is listening and show a friendly EADDRINUSE hint
+- [x] 13. Print the startup line only after the server is listening and show a friendly EADDRINUSE hint
 - [ ] 14. Add a test covering JSONL input for both `recap <file>` and `add <file>`

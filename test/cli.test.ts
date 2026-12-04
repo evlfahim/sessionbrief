@@ -112,6 +112,18 @@ describe('export command', () => {
     expect(parsed.session.id).toBe('exp2');
   });
 
+  it('rejects out-file identical to format argument', async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'sb-export-'));
+    const storePath = join(dir, 'store.json');
+    const file = join(dir, 'events.json');
+    writeFileSync(file, JSON.stringify([{ type: 'prompt', text: 'Do a thing' }]));
+    const env = { SESSIONBRIEF_STORE: storePath } as NodeJS.ProcessEnv;
+    await runCli(['add', file, '--id', 'exp3'], env);
+    const res = await runCli(['export', 'exp3', 'json', 'json'], env);
+    expect(res.code).toBe(2);
+    expect(res.stderr).toContain('out-file');
+  });
+
   it('rejects invalid format', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'sb-export-'));
     const env = { SESSIONBRIEF_STORE: join(dir, 's.json') } as NodeJS.ProcessEnv;

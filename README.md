@@ -69,7 +69,7 @@ JSON API:
 
 ## Export
 
-`sessionbrief export <session> <html|markdown|json> [file]` prints to stdout or writes a file. The HTML output is a standalone, self-contained page; Markdown and JSON are plain text. Exports are also saved to the store.
+`sessionbrief export <session> <html|markdown|json> [file]` prints to stdout or writes a file. The optional `[file]` must differ from the format argument (e.g. `export s json out.json`, not `export s json json`); omit it to print to stdout. The HTML output is a standalone, self-contained page; Markdown and JSON are plain text. Exports are also saved to the store.
 
 ## Cheap-model summarization
 

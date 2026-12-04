@@ -76,7 +76,7 @@ Usage:
   sessionbrief recap <session>   Print the one-page recap (session id or events file)
   sessionbrief add <file> [--id <id>]   Ingest an events file into the local store
   sessionbrief list              List stored sessions
-  sessionbrief export <session> <html|markdown|json> [file]   Export a one-page recap
+  sessionbrief export <session> <html|markdown|json> [file]   Export a one-page recap (file must differ from format; omit for stdout)
   sessionbrief serve [--port N]  Start the local web UI (default port 4173)
 
 Options:
@@ -128,12 +128,16 @@ export async function runCli(argv: string[], env: NodeJS.ProcessEnv = process.en
         return { code: 2, stdout: out.join('\n'), stderr: err.join('\n') };
       }
       const outFile = args.find((a) => !a.startsWith('--'));
+      if (outFile && outFile === format) {
+        stderr(`error: out-file must differ from the format argument (got "${outFile}" twice); pass a distinct file path or omit the out-file to print to stdout`);
+        return { code: 2, stdout: out.join('\n'), stderr: err.join('\n') };
+      }
       const session = resolveSession(arg, store);
       const modelFlag = args.find((a) => a.startsWith('--model='))?.slice('--model='.length);
       const { recap } = await summarizeSession(session, modelSummarizer(env, modelFlag));
       store.saveRecap(session.id, recap);
       const text = exportRecap(session, recap, format);
-      const target = outFile && outFile !== format ? outFile : undefined;
+      const target = outFile;
       if (target) {
         writeFileSync(target, text);
         stdout(`exported ${format} to ${target}`);

@@ -51,7 +51,19 @@ export function renderPage(): string {
   :root { --bg: #141414; --fg: #f2f2f2; --muted: #c9c9c9; --card: #1f1f1f; --border: #3a3a3a; --accent: #6ea8ff; --accent-fg: #0b0b0b; }
 }
 @media (prefers-contrast: more) {
-  :root { --border: #000000; --muted: #222222; }
+  :root { --border: #000000; --muted: #222222; --card: #ffffff; --accent: #0033cc; --accent-fg: #ffffff; }
+  nav.sessions li button[aria-current="true"] { outline: 3px solid var(--accent); outline-offset: -3px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+.skip-link { position: absolute; left: -9999px; top: 0; background: var(--accent); color: var(--accent-fg); padding: 0.5rem 1rem; z-index: 10; border-radius: 0 0 6px 0; }
+.skip-link:focus { left: 0; outline: 3px solid var(--fg); }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+nav.sessions li button[aria-selected="true"] { background: var(--accent); color: var(--accent-fg); font-weight: 600; }
+nav.sessions li button[aria-selected="true"]:focus-visible { outline-color: var(--fg); }
+@media (prefers-color-scheme: dark) {
+  @media (prefers-contrast: more) {
+    :root { --border: #ffffff; --muted: #e0e0e0; --card: #000000; --accent: #9ec1ff; --accent-fg: #000000; }
+  }
 }
 * { box-sizing: border-box; }
 body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--fg); line-height: 1.5; }
@@ -83,15 +95,16 @@ kbd { border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 
 </style>
 </head>
 <body>
+<a class="skip-link" href="#recap">Skip to recap</a>
 <header><h1>SessionBrief</h1><span class="tag">local-first session recap</span></header>
 <main>
   <nav class="sessions" aria-label="Sessions">
     <h2>Sessions</h2>
-    <ul id="session-list" role="listbox" aria-label="Stored sessions"></ul>
+    <ul id="session-list" role="listbox" aria-label="Stored sessions" tabindex="0"></ul>
   </nav>
-  <section class="recap" id="recap" aria-live="polite"></section>
+  <section class="recap" id="recap" tabindex="-1" aria-live="polite" aria-label="Session recap"></section>
 </main>
-<footer><kbd>↑</kbd>/<kbd>↓</kbd> navigate · <kbd>Enter</kbd> open · <kbd>Esc</kbd> clear</footer>
+<footer><kbd>↑</kbd>/<kbd>↓</kbd> or <kbd>j</kbd>/<kbd>k</kbd> navigate · <kbd>Enter</kbd> focus recap · <kbd>Esc</kbd> clear</footer>
 <script>
 const listEl = document.getElementById('session-list');
 const recapEl = document.getElementById('recap');
@@ -118,6 +131,7 @@ function renderList() {
     btn.textContent = s.id;
     btn.setAttribute('role', 'option');
     btn.setAttribute('aria-selected', String(s.id === selected));
+    btn.tabIndex = s.id === selected ? 0 : -1;
     btn.dataset.id = s.id;
     btn.addEventListener('click', () => select(s.id));
     li.appendChild(btn);
@@ -164,9 +178,11 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     const btn = listEl.querySelector('button[data-id="' + CSS.escape(selected) + '"]');
     if (btn) btn.focus();
+    recapEl.focus();
   } else if (e.key === 'Escape') {
     selected = null; renderList();
     recapEl.innerHTML = '<div class="empty">Select a session.</div>';
+    listEl.focus();
   }
 });
 loadSessions();

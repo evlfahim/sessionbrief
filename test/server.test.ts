@@ -65,3 +65,23 @@ describe('web server', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('accessibility', () => {
+  it('includes skip link, landmarks and ARIA roles', async () => {
+    const res = await fetch(`http://127.0.0.1:${server.port}/`);
+    const html = await res.text();
+    expect(html).toContain('skip-link');
+    expect(html).toContain('role="listbox"');
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('prefers-contrast');
+    expect(html).toContain('prefers-reduced-motion');
+    expect(html).toContain(':focus-visible');
+  });
+
+  it('includes keyboard hints in footer', async () => {
+    const res = await fetch(`http://127.0.0.1:${server.port}/`);
+    const html = await res.text();
+    expect(html).toContain('<kbd>j</kbd>');
+    expect(html).toContain('<kbd>k</kbd>');
+  });
+});

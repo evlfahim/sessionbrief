@@ -1,0 +1,19 @@
+{
+  "name": "sessionbrief",
+  "version": "0.1.0",
+  "description": "Local-first AI session brief: prompts, tools, files and cost into a one-page recap",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "sessionbrief": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.0",
+    "vitest": "^2.1.0"
+  }
+}

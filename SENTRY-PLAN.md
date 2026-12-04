@@ -25,7 +25,7 @@ TypeScript/Node (CLI + local web UI), plain HTML/CSS/JS frontend, JSON/SQLite lo
 Core logic (session ingestion, recap generation, export) lives in a framework-free TS module; wrap as a pi/Claude-Code-style extension by importing the module and rendering the panel, or as a browser extension by exposing the same core to a content script and popup
 
 ## Steps
-- [ ] 1. Scaffold npm project (TypeScript, vitest) and add a failing test for recap generation
+- [x] 1. Scaffold npm project (TypeScript, vitest) and add a failing test for recap generation
 - [ ] 2. Implement session ingestion: parse prompt/tool/file/cost events into a normalized session model
 - [ ] 3. Implement heuristic recap generator (goal, turns, files, cost, next action) with tests
 - [ ] 4. Add local store (JSON file) for sessions and recaps with tests

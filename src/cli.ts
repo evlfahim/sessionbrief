@@ -1,0 +1,148 @@
+#!/usr/bin/env node
+import { readFileSync, existsSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { join } from 'node:path';
+import { ingestSession } from './ingest.js';
+import { generateRecap } from './recap.js';
+import { Store, StoreError } from './store.js';
+import type { Session, Recap } from './types.js';
+
+export interface CliResult {
+  code: number;
+  stdout: string;
+  stderr: string;
+}
+
+function defaultStorePath(): string {
+  return process.env.SESSIONBRIEF_STORE || join(homedir(), '.sessionbrief', 'store.json');
+}
+
+export function formatRecap(session: Session, recap: Recap): string {
+  const lines: string[] = [];
+  lines.push('SessionBrief — one-page recap');
+  lines.push('='.repeat(40));
+  lines.push(`Session:  ${session.id}`);
+  lines.push(`Goal:     ${recap.goal}`);
+  lines.push('');
+  lines.push(`Events:   ${session.events.length}`);
+  lines.push(`Tool calls: ${recap.toolCalls}`);
+  lines.push(`Tokens:   ${recap.totalTokens}`);
+  lines.push(`Cost:     $${recap.totalCostUsd.toFixed(4)}`);
+  lines.push('');
+  lines.push('Files touched:');
+  if (recap.filesTouched.length === 0) lines.push('  (none)');
+  else for (const f of recap.filesTouched) lines.push(`  - ${f}`);
+  lines.push('');
+  lines.push(`Next action: ${recap.nextAction}`);
+  return lines.join('\n');
+}
+
+function loadSessionFromFile(path: string): Session {
+  const raw = readFileSync(path, 'utf8');
+  const trimmed = raw.trim();
+  if (trimmed.startsWith('{')) {
+    const obj = JSON.parse(trimmed);
+    if (obj && typeof obj === 'object' && Array.isArray(obj.events)) {
+      return ingestSession(obj);
+    }
+    return ingestSession(obj);
+  }
+  return ingestSession(trimmed);
+}
+
+function resolveSession(arg: string, store: Store): Session {
+  if (existsSync(arg)) return loadSessionFromFile(arg);
+  const fromStore = store.getSession(arg);
+  if (fromStore) return fromStore;
+  throw new Error(`session "${arg}" not found (not a file and not in store ${store.filePath})`);
+}
+
+const HELP = `sessionbrief — local-first AI session brief
+
+Usage:
+  sessionbrief recap <session>   Print the one-page recap (session id or events file)
+  sessionbrief add <file> [--id <id>]   Ingest an events file into the local store
+  sessionbrief list              List stored sessions
+  sessionbrief help              Show this help
+
+Environment:
+  SESSIONBRIEF_STORE   Path to the JSON store (default ~/.sessionbrief/store.json)
+`;
+
+export function runCli(argv: string[], env: NodeJS.ProcessEnv = process.env): CliResult {
+  const out: string[] = [];
+  const err: string[] = [];
+  const stdout = (s: string) => out.push(s);
+  const stderr = (s: string) => err.push(s);
+  const args = [...argv];
+  const cmd = args.shift();
+
+  try {
+    if (!cmd || cmd === 'help' || cmd === '--help' || cmd === '-h') {
+      stdout(HELP);
+      return { code: 0, stdout: out.join('\n'), stderr: err.join('\n') };
+    }
+
+    const store = new Store(env.SESSIONBRIEF_STORE || defaultStorePath());
+
+    if (cmd === 'recap') {
+      const arg = args.shift();
+      if (!arg) {
+        stderr('error: recap requires a session id or events file');
+        return { code: 2, stdout: out.join('\n'), stderr: err.join('\n') };
+      }
+      const session = resolveSession(arg, store);
+      const recap = generateRecap(session);
+      store.saveRecap(session.id, recap);
+      stdout(formatRecap(session, recap));
+      return { code: 0, stdout: out.join('\n'), stderr: err.join('\n') };
+    }
+
+    if (cmd === 'add') {
+      const file = args.shift();
+      if (!file) {
+        stderr('error: add requires an events file');
+        return { code: 2, stdout: out.join('\n'), stderr: err.join('\n') };
+      }
+      let id: string | undefined;
+      const rest = args;
+      for (let i = 0; i < rest.length; i++) {
+        if (rest[i] === '--id' && rest[i + 1]) {
+          id = rest[i + 1];
+          i++;
+        }
+      }
+      const session = loadSessionFromFile(file);
+      const finalId = id ?? session.id;
+      const toSave = { ...session, id: finalId };
+      store.saveSession(toSave);
+      stdout(`saved session ${finalId} (${toSave.events.length} events)`);
+      return { code: 0, stdout: out.join('\n'), stderr: err.join('\n') };
+    }
+
+    if (cmd === 'list') {
+      const sessions = store.listSessions();
+      if (sessions.length === 0) {
+        stdout('(no sessions stored)');
+        return { code: 0, stdout: out.join('\n'), stderr: err.join('\n') };
+      }
+      for (const s of sessions) stdout(`${s.id}  (${s.events.length} events)`);
+      return { code: 0, stdout: out.join('\n'), stderr: err.join('\n') };
+    }
+
+    stderr(`error: unknown command "${cmd}"`);
+    stderr(HELP);
+    return { code: 2, stdout: out.join('\n'), stderr: err.join('\n') };
+  } catch (e) {
+    stderr(`error: ${e instanceof StoreError || e instanceof Error ? e.message : String(e)}`);
+    return { code: 1, stdout: out.join('\n'), stderr: err.join('\n') };
+  }
+}
+
+/* istanbul ignore next */
+if (process.argv[1] && import.meta.url === `file://${process.argv[1]}`) {
+  const result = runCli(process.argv.slice(2));
+  if (result.stdout) process.stdout.write(result.stdout + '\n');
+  if (result.stderr) process.stderr.write(result.stderr + '\n');
+  process.exit(result.code);
+}

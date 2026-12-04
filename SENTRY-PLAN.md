@@ -29,7 +29,7 @@ Core logic (session ingestion, recap generation, export) lives in a framework-fr
 - [x] 2. Implement session ingestion: parse prompt/tool/file/cost events into a normalized session model
 - [x] 3. Implement heuristic recap generator (goal, turns, files, cost, next action) with tests
 - [x] 4. Add local store (JSON file) for sessions and recaps with tests
-- [ ] 5. Build CLI: `sessionbrief recap <session>` prints the one-page recap
+- [x] 5. Build CLI: `sessionbrief recap <session>` prints the one-page recap
 - [ ] 6. Build local web UI (single-page recap view) served by a tiny Node server
 - [ ] 7. Add export: HTML, Markdown and JSON one-page output with tests
 - [ ] 8. Add optional cheap-model summarization hook with heuristic fallback
